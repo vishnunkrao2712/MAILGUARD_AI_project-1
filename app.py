@@ -1,4 +1,3 @@
-
 from pathlib import Path
 import re
 import ipaddress
@@ -112,7 +111,6 @@ model, metrics = load_model()
 # ------------------------------------------
 
 def compare_models():
-
     df = pd.read_csv(DATA).dropna(subset=["text", "label"])
 
     X = df["text"].astype(str)
@@ -135,7 +133,6 @@ def compare_models():
     comparison = []
 
     for name, classifier in models.items():
-
         pipeline = Pipeline([
             ("tfidf", TfidfVectorizer(
                 lowercase=True,
@@ -146,13 +143,9 @@ def compare_models():
             ("classifier", classifier)
         ])
 
-        # Train model
         pipeline.fit(X_train, y_train)
-
-        # Predict classes
         predictions = pipeline.predict(X_test)
 
-        # Get spam scores for ROC calculation
         if hasattr(pipeline, "predict_proba"):
             classes = list(pipeline.classes_)
             spam_index = classes.index("spam")
@@ -160,67 +153,49 @@ def compare_models():
         else:
             scores = pipeline.decision_function(X_test)
 
-        # Calculate ROC curve
         fpr, tpr, thresholds = roc_curve(
             y_test,
             scores,
             pos_label="spam"
         )
 
-        # Calculate AUC
         auc_score = roc_auc_score(
             (y_test == "spam").astype(int),
             scores
         )
 
-        # Confusion matrix
         matrix = confusion_matrix(
             y_test,
             predictions,
             labels=["ham", "spam"]
         )
 
-        # Store comparison results
         comparison.append({
             "model": name,
-
             "accuracy": round(
                 accuracy_score(y_test, predictions) * 100, 2
             ),
-
             "precision": round(
                 precision_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
                 ) * 100, 2
             ),
-
             "recall": round(
                 recall_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
                 ) * 100, 2
             ),
-
             "f1": round(
                 f1_score(
-                    y_test,
-                    predictions,
-                    pos_label="spam",
-                    zero_division=0
+                    y_test, predictions,
+                    pos_label="spam", zero_division=0
                 ) * 100, 2
             ),
-
             "confusion_matrix": matrix.tolist(),
-
             "auc": round(float(auc_score), 4),
-
             "fpr": fpr.tolist(),
-
             "tpr": tpr.tolist()
         })
 
@@ -247,11 +222,91 @@ SUSPICIOUS_PATTERNS = {
 
 
 # ------------------------------------------
+# EMAIL CATEGORY CLASSIFICATION
+# ------------------------------------------
+
+CATEGORY_KEYWORDS = {
+    "Education Related": [
+        "assignment", "exam", "examination", "college", "university",
+        "student", "course", "class", "lecture", "semester", "syllabus",
+        "homework", "marks", "grade", "admission", "scholarship"
+    ],
+    "Business Related": [
+        "meeting", "client", "project", "proposal", "business",
+        "company", "team", "workplace", "contract", "partnership",
+        "presentation", "deadline", "manager", "invoice"
+    ],
+    "Payment & Finance": [
+        "payment", "paid", "transaction", "bank", "account balance",
+        "refund", "invoice", "salary", "billing", "credit card",
+        "debit card", "transfer", "deposit", "withdrawal", "receipt"
+    ],
+    "Shopping Related": [
+        "order", "purchase", "shopping", "delivery", "shipped",
+        "cart", "discount", "coupon", "product", "return",
+        "replacement", "tracking number"
+    ],
+    "Travel Related": [
+        "flight", "ticket", "booking", "hotel", "reservation",
+        "travel", "train", "boarding pass", "itinerary", "check-in",
+        "departure", "arrival"
+    ],
+    "Technology Related": [
+        "software", "application", "app update", "system update",
+        "technical support", "server", "website", "programming",
+        "developer", "computer", "device", "security update"
+    ],
+    "Personal Communication": [
+        "family", "friend", "birthday", "congratulations",
+        "thank you", "hello", "how are you", "get together",
+        "personal", "see you", "best wishes"
+    ]
+}
+
+
+def classify_email_category(text):
+    """Classify the email topic using keyword matching."""
+
+    cleaned = text.lower()
+    scores = {}
+
+    for category, keywords in CATEGORY_KEYWORDS.items():
+        matched = []
+
+        for keyword in keywords:
+            pattern = r"\b" + re.escape(keyword.lower()) + r"\b"
+
+            if re.search(pattern, cleaned):
+                matched.append(keyword)
+
+        scores[category] = (len(matched), matched)
+
+    best_category = max(
+        scores,
+        key=lambda name: scores[name][0]
+    )
+
+    best_score, matched_keywords = scores[best_category]
+
+    if best_score == 0:
+        return {
+            "category": "General",
+            "category_reason":
+                "No strong category-specific keywords were detected."
+        }
+
+    return {
+        "category": best_category,
+        "category_reason":
+            "Matched keywords: " + ", ".join(matched_keywords[:5])
+    }
+
+
+# ------------------------------------------
 # ANALYZE URL STRUCTURE
 # ------------------------------------------
 
 def analyze_urls(text):
-
     urls = re.findall(
         r"https?://[^\s<>\"']+|www\.[^\s<>\"']+",
         text,
@@ -261,7 +316,6 @@ def analyze_urls(text):
     findings = []
 
     for original_url in urls:
-
         url = original_url.rstrip(".,;:!?)\"]}")
 
         normalized_url = (
@@ -313,7 +367,6 @@ def analyze_urls(text):
 # ------------------------------------------
 
 def analyze_email(text):
-
     cleaned = text.strip()
 
     if not cleaned:
@@ -334,6 +387,7 @@ def analyze_email(text):
         if re.search(pattern, cleaned, re.I)
     ]
 
+    category_result = classify_email_category(cleaned)
     url_results = analyze_urls(cleaned)
 
     suspicious_urls = [
@@ -354,13 +408,13 @@ def analyze_email(text):
         "reasons": reasons,
         "urls": url_results,
         "phishing_risk": phishing_risk,
-
+        "category": category_result["category"],
+        "category_reason": category_result["category_reason"],
         "message": (
             "This message contains patterns commonly associated with spam."
             if prediction == "spam"
             else "The model found this message more similar to legitimate examples."
         ),
-
         "disclaimer": (
             "Automated screening can make mistakes. "
             "URL checks examine address structure only; they do not verify "
@@ -384,7 +438,6 @@ def home():
 
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
-
     data = request.get_json(silent=True) or {}
 
     try:
@@ -400,7 +453,6 @@ def analyze():
 
 @app.route("/api/batch", methods=["POST"])
 def batch():
-
     file = request.files.get("file")
 
     if not file:
@@ -411,6 +463,11 @@ def batch():
     try:
         df = pd.read_csv(file)
 
+        if df.empty or len(df.columns) == 0:
+            return jsonify({
+                "error": "The CSV file is empty."
+            }), 400
+
         text_col = (
             "text" if "text" in df.columns
             else df.columns[0]
@@ -419,14 +476,15 @@ def batch():
         rows = []
 
         for value in df[text_col].dropna().astype(str).head(500):
-
             result = analyze_email(value)
 
             rows.append({
                 "text": value[:180],
                 "label": result["label"],
                 "risk": result["risk"],
-                "phishing_risk": result["phishing_risk"]
+                "phishing_risk": result["phishing_risk"],
+                "category": result["category"],
+                "category_reason": result["category_reason"]
             })
 
         return jsonify({
@@ -435,6 +493,8 @@ def batch():
         })
 
     except Exception:
+        app.logger.exception("Bulk CSV analysis failed")
+
         return jsonify({
             "error": "Could not read the CSV. Include a column named 'text'."
         }), 400
@@ -455,7 +515,6 @@ def get_metrics():
 
 @app.route("/api/compare")
 def get_comparison():
-
     try:
         comparison = compare_models()
 

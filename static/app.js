@@ -1,4 +1,3 @@
-
 // ==========================================
 // MAILGUARD AI - MAIN JAVASCRIPT
 // ==========================================
@@ -8,6 +7,7 @@ const emailText = document.getElementById("emailText");
 const charCount = document.getElementById("charCount");
 const errorBox = document.getElementById("error");
 
+
 // ==========================================
 // CHARACTER COUNTER
 // ==========================================
@@ -15,6 +15,7 @@ const errorBox = document.getElementById("error");
 emailText.addEventListener("input", () => {
     charCount.textContent = emailText.value.length;
 });
+
 
 // ==========================================
 // LOAD SAMPLE EMAIL
@@ -29,6 +30,7 @@ document.getElementById("sampleBtn").addEventListener("click", () => {
     charCount.textContent = emailText.value.length;
     emailText.focus();
 });
+
 
 // ==========================================
 // CLEAR RESULTS
@@ -48,7 +50,14 @@ document.getElementById("clearBtn").addEventListener("click", () => {
         "AWAITING ANALYSIS";
 
     document.getElementById("phishingRisk").className = "result-badge";
+
+    // Reset email category
+    document.getElementById("categoryValue").textContent = "—";
+
+    document.getElementById("categoryReason").textContent =
+        "Category will appear after analysis.";
 });
+
 
 // ==========================================
 // DISPLAY PHISHING URL ANALYSIS
@@ -109,6 +118,23 @@ function displayURLResults(data) {
     });
 }
 
+
+// ==========================================
+// DISPLAY EMAIL CATEGORY
+// ==========================================
+
+function displayEmailCategory(data) {
+    const categoryValue = document.getElementById("categoryValue");
+    const categoryReason = document.getElementById("categoryReason");
+
+    categoryValue.textContent = data.category || "General";
+
+    categoryReason.textContent =
+        data.category_reason ||
+        "Category estimated from message keywords.";
+}
+
+
 // ==========================================
 // ANALYZE EMAIL
 // ==========================================
@@ -154,6 +180,9 @@ document.getElementById("analyzeBtn").addEventListener("click", async () => {
 
         document.getElementById("resultMessage").textContent = data.message;
 
+        // Email category
+        displayEmailCategory(data);
+
         // Model confidence
         document.getElementById("confidenceValue").textContent =
             data.confidence + "%";
@@ -191,6 +220,7 @@ document.getElementById("analyzeBtn").addEventListener("click", async () => {
     }
 });
 
+
 // ==========================================
 // BULK CSV ANALYSIS
 // ==========================================
@@ -227,6 +257,7 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
             "<thead><tr>" +
             "<th>EMAIL EXCERPT</th>" +
             "<th>CLASSIFICATION</th>" +
+            "<th>EMAIL CATEGORY</th>" +
             "<th>SPAM RISK</th>" +
             "<th>PHISHING RISK</th>" +
             "</tr></thead>";
@@ -239,6 +270,7 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
             [
                 row.text,
                 row.label,
+                row.category || "General",
                 row.risk + "%",
                 row.phishing_risk || "UNKNOWN"
             ].forEach(value => {
@@ -257,6 +289,7 @@ document.getElementById("bulkBtn").addEventListener("click", async () => {
         out.textContent = error.message;
     }
 });
+
 
 // ==========================================
 // MODEL COMPARISON DASHBOARD
@@ -291,7 +324,7 @@ if (compareBtn) {
                 );
             }
 
-            // IMPORTANT: API RETURNS AN OBJECT WITH A MODELS ARRAY
+            // API RETURNS AN OBJECT WITH A MODELS ARRAY
             const models = result.models;
 
             if (!Array.isArray(models) || models.length === 0) {
@@ -451,7 +484,6 @@ if (compareBtn) {
 
             models.forEach((item, index) => {
 
-                // Check whether ROC values exist
                 if (
                     !Array.isArray(item.fpr) ||
                     !Array.isArray(item.tpr) ||
@@ -488,9 +520,7 @@ if (compareBtn) {
             rocSvg += "</svg>";
 
             if (rocContainer) {
-
                 rocContainer.innerHTML = rocSvg;
-
             }
 
             // ======================================
