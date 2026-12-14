@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAILGUARD AI | Email Threat Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon">M</div><div><b>MAILGUARD</b><small>AI THREAT INTELLIGENCE</small></div></div>
+    <div class="nav-label">WORKSPACE</div>
+    <a class="nav active" href="#scanner"><span>⌕</span> Email scanner</a>
+    <a class="nav" href="#analytics"><span>▥</span> Model analytics</a>
+    <a class="nav" href="#bulk"><span>⇧</span> Bulk analysis</a>
+    <div class="side-bottom"><div class="status-dot"></div><span>LOCAL MODEL ACTIVE</span><small>v1.0.0</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">SECURITY OPERATIONS / OVERVIEW</div><h1>Email threat scanner</h1></div><div class="top-right"><span class="live"><i></i> SYSTEM ONLINE</span><div class="avatar">MG</div></div></header>
+    <section class="hero">
+      <div><div class="eyebrow accent">INTELLIGENT MESSAGE SCREENING</div><h2>Know what’s hiding<br>in your <em>inbox.</em></h2><p>Analyse message content with machine learning and inspect the signals behind every prediction.</p></div>
+      <div class="hero-art"><div class="orbit orbit1"></div><div class="orbit orbit2"></div><div class="shield">✧</div><span class="orbit-tag">NLP / ML</span></div>
+    </section>
+    <section id="scanner" class="scan-layout">
+      <div class="panel scan-panel">
+        <div class="panel-head"><div><div class="eyebrow">01 / INPUT ANALYSIS</div><h3>Inspect an email</h3></div><span class="pill">TF-IDF + NAIVE BAYES</span></div>
+        <label for="emailText">EMAIL CONTENT</label>
+        <textarea id="emailText" placeholder="Paste the email subject and message body here..."></textarea>
+        <div class="input-foot"><span><b id="charCount">0</b> characters · Content is processed locally by this demo</span><button class="text-btn" id="sampleBtn">Load sample ↗</button></div>
+        <div class="actions"><button class="primary" id="analyzeBtn"><span>✧</span> Analyse message <b>→</b></button><button class="secondary" id="clearBtn">Clear</button></div>
+        <div id="error" class="error"></div>
+      </div>
+      <div class="panel result-panel" id="resultPanel">
+        <div class="panel-head"><div><div class="eyebrow">02 / CLASSIFICATION</div><h3>Threat assessment</h3></div><span class="result-icon">◎</span></div>
+        <div id="emptyState" class="empty-state"><div class="empty-symbol">✧</div><b>Awaiting message</b><p>Your analysis will appear here, including the model's risk estimate and detected signals.</p></div>
+        <div id="result" class="result hidden">
+          <div id="resultBadge" class="result-badge">—</div><div class="risk-row"><div><small>SPAM RISK ESTIMATE</small><div class="risk-number"><span id="riskValue">0</span><small>%</small></div></div><div class="meter"><div id="riskBar"></div></div></div>
+          <p id="resultMessage" class="result-message"></p>
+          <div class="reason-title">DETECTION SIGNALS</div><div id="reasons" class="reasons"></div>
+          <div class="confidence">MODEL CONFIDENCE <b id="confidenceValue">—</b></div>
+          <p class="disclaimer" id="disclaimer"></p>
+        </div>
+      </div>
+    </section>
+    <section id="analytics" class="analytics-section">
+      <div class="section-title"><div><div class="eyebrow">03 / MODEL PERFORMANCE</div><h3>Model analytics</h3></div><span class="subtle">Evaluation on held-out sample data</span></div>
+      <div class="metric-grid">
+        <div class="metric-card"><small>ACCURACY</small><strong>{{ metrics.accuracy }}<i>%</i></strong><span>Correct predictions</span></div>
+        <div class="metric-card"><small>PRECISION</small><strong>{{ metrics.precision }}<i>%</i></strong><span>Spam prediction quality</span></div>
+        <div class="metric-card"><small>RECALL</small><strong>{{ metrics.recall }}<i>%</i></strong><span>Spam detection coverage</span></div>
+        <div class="metric-card"><small>F1 SCORE</small><strong>{{ metrics.f1 }}<i>%</i></strong><span>Precision / recall balance</span></div>
+      </div>
+      <div class="note">DEMO DATASET · {{ metrics.dataset_size }} LABELED MESSAGES · RESULTS WILL VARY WITH A LARGER, MORE DIVERSE DATASET</div>
+    </section>
+
+<!-- MODEL COMPARISON DASHBOARD -->
+<section id="comparison" class="analytics-section">
+
+  <div class="section-title">
+    <div>
+      <div class="eyebrow">05 / ALGORITHM EVALUATION</div>
+      <h3>Model comparison</h3>
+    </div>
+
+    <button class="secondary" id="compareBtn">
+      Compare models →
+    </button>
+  </div>
+
+  <p class="comparison-description">
+    Compare three machine-learning algorithms using the same
+    training and testing dataset.
+  </p>
+
+  <div id="comparisonStatus" class="note">
+    Click Compare Models to load the evaluation results.
+  </div>
+
+  <div class="comparison-table-wrapper">
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>MODEL</th>
+          <th>ACCURACY</th>
+          <th>PRECISION</th>
+          <th>RECALL</th>
+          <th>F1 SCORE</th>
+        </tr>
+      </thead>
+
+      <tbody id="comparisonBody">
+        <tr>
+          <td colspan="5">Awaiting model comparison...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+<div class="chart-panel">
+    <h3>Algorithm Performance Overview</h3>
+    <p>Visual comparison of machine-learning evaluation metrics.</p>
+
+    <div id="modelChart" class="model-chart">
+        <div class="chart-placeholder">
+            Click Compare Models to generate the chart.
+        </div>
+    </div>
+</div>
+<!-- CONFUSION MATRIX DASHBOARD -->
+<div class="chart-panel confusion-panel">
+
+    <h3>Confusion Matrix Analysis</h3>
+
+    <p>
+        Understand correct and incorrect predictions
+        made by each machine-learning model.
+    </p>
+
+    <div id="confusionMatrices" class="confusion-grid">
+        <div class="chart-placeholder">
+            Click Compare Models to generate confusion matrices.
+        </div>
+    </div>
+<div class="panel roc-panel">
+    <div class="panel-header">
+        <div>
+            <span class="eyebrow">06 / CLASSIFICATION PERFORMANCE</span>
+            <h3>ROC Curve & AUC Comparison</h3>
+        </div>
+    </div>
+
+    <p class="panel-description">
+        Compare the True Positive Rate against the False Positive Rate
+        for each machine learning model.
+    </p>
+
+    <div id="rocChart" class="roc-chart"></div>
+
+    <div id="aucResults" class="auc-results"></div>
+</div>
+</div>
+  <p class="disclaimer">
+    Scores are based on the current sample dataset and are not
+    evidence of real-world performance.
+  </p>
+
+</section>
+
+<section id="bulk" class="panel bulk-panel">
+  <a class="nav" href="#comparison"><span>▤</span> Model comparison</a>
+      <div class="section-title"><div><div class="eyebrow">04 / BATCH WORKFLOW</div><h3>Bulk email analysis</h3></div><span class="pill">CSV UPLOAD</span></div>
+      <p>Upload a CSV containing a <code>text</code> column to screen multiple messages at once. Maximum 500 rows per request.</p>
+      <div class="upload-row"><input type="file" id="csvFile" accept=".csv"><button class="secondary" id="bulkBtn">Analyse CSV →</button></div>
+      <div id="bulkOutput"></div>
+    </section>
+    <footer><span>MAILGUARD AI <b>·</b> MINI PROJECT</span><span>BUILT WITH PYTHON / NLP / MACHINE LEARNING</span></footer>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
